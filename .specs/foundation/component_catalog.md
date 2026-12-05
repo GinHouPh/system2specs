@@ -231,6 +231,10 @@ updated: YYYY-MM-DD
 
 ---
 
+## Authoring guides
+
+Components in the Architecture group are specified in `guides/architecture.md` (26 components with profile markers). Other groups get guides in the same format; until then their spec files carry only a short instruction.
+
 ## Profile summary
 
 | Profile | Typical goal | Depth | Spikes | Gates |

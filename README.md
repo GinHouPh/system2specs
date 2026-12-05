@@ -1,88 +1,141 @@
-# system2specs v2
+# system2specs
 
-A spec system that lets one or several AI coding agents **plan** a software project from a one-line goal and then **build** it, in parallel, using nothing but a git repository and markdown files. Works with Claude Code, Codex, Cursor, Windsurf, Gemini CLI, Copilot and any agent that reads `AGENTS.md`.
+**A git-based specification workflow for planning, building, and releasing software with AI coding agents.**
 
-## How it works
+system2specs turns a product goal into an approved, traceable plan, then guides agents through small, scoped implementation tasks. It uses Markdown specifications and Git coordination, so a project can adopt it without introducing a separate planning server.
 
+The workflow is designed for repositories used with Claude Code, Codex, Cursor, Windsurf, Gemini CLI, Copilot, and other agents that can read repository instructions.
+
+## What it provides
+
+- **Structured planning:** A tiered specification set takes a project from its goal through scope, requirements, architecture, contracts, milestones, and task definitions.
+- **Human decision gates:** People review scope, costly architecture choices, the approved baseline, and release readiness.
+- **Scoped implementation:** Each build task defines its requirements, context, included files, tests, and completion evidence.
+- **Git-based coordination:** Agents can work in separate worktrees and claim tasks through Git branches, without a coordination server.
+- **Traceability:** Requirements connect to tasks and completion evidence, making progress and gaps easier to review.
+
+## Workflow
+
+```text
+Project goal
+    ↓
+Plan (P0–P7): define scope, requirements, architecture, contracts, and tasks
+    ↓
+Gates G1–G3: approve scope, key decisions, and the baseline
+    ↓
+Build: claim and implement scoped tasks with tests and evidence
+    ↓
+Release: verify the project and prepare its handoff
 ```
-Goal ─► Plan mode (P0–P7) ─► approved baseline ─► Build mode (task by task) ─► Release mode
-          │ gates G1 scope · G2 architecture · G3 baseline         │                 │ gate G4 release
-          └ specs in .specs/ (tiers 0–5)                           └ claim branches, worktrees, evidence
-```
 
-- **Plan mode** (`.specs/agents/planning_pipeline.md`) turns a goal into scope, architecture, contracts, milestones, vertical slices and task contracts. Four human gates; everything else is automatic.
-- **Build mode** (`.specs/agents/lifecycle.md`) implements one task at a time, tests first, inside a declared file scope.
-- **Release mode** (`.specs/operations/`) verifies the whole goal, then produces the handoff pack.
+The specifications live in `.specs/`. The [spec index](.specs/_index.md) maps the files and explains which ones apply to each project profile.
 
-## Quick start
+### Plan
 
-1. Copy `AGENTS.md`, `CLAUDE.md` and `.specs/` into the root of your project repository and commit.
-2. Open your agent in the repo and give it the kickoff prompt below.
-3. Answer the gate questions (batched; the agent states what it assumed).
-4. After Gate G3 approval, start one or more Build sessions (each in its own terminal or tool).
+The planning pipeline converts a goal into a reviewed baseline. It records assumptions, defines measurable acceptance criteria, selects an architecture, freezes contracts, and breaks work into vertical slices and task contracts. Human decisions are grouped at gates G1 (scope), G2 (architecture), and G3 (baseline).
 
-### Kickoff prompt (Plan mode)
+### Build
 
-```
+Build sessions select an unblocked task, claim it, and work within its declared file scope. The workflow calls for tests first, verification against the project’s documented commands, and a completion evidence file for each finished task.
+
+### Release
+
+Release mode follows the verification and release plans, checks the evidence against the requirements, and prepares a handoff. Gate G4 is the human release decision.
+
+## Getting started
+
+Copy `AGENTS.md`, `CLAUDE.md`, and `.specs/` into the root of the software project repository, then commit them. Start a planning session with an agent that reads `AGENTS.md`.
+
+### Planning prompt
+
+```text
 Read AGENTS.md and .specs/_index.md. You are the orchestrator in Plan mode.
-Goal: <one paragraph describing what to build>
+Goal: <describe what to build>
 Profile: <Light | Standard | Deep | decide for me>
 Autonomy: A2
-Follow .specs/agents/planning_pipeline.md. Ask me only at gates G1–G3 and for items
-listed in .specs/agents/human_gates.md. Record assumptions in foundation/assumptions.md.
-Stop after Gate G3 with the decision summary.
+Follow .specs/agents/planning_pipeline.md. Ask me only at the gates and for items
+listed in .specs/agents/human_gates.md. Record assumptions in
+.specs/foundation/assumptions.md. Stop after Gate G3 with the decision summary.
 ```
 
-### Build session prompt
+### Build prompt
 
-```
-Read AGENTS.md and .specs/_index.md. You are a builder in Build mode, session prefix <cc|cx|cr|ws|gm>.
-Follow .specs/agents/onboarding.md, then the loop in .specs/agents/lifecycle.md.
-Pick work with `bash .specs/tools/specs.sh next` and claim it with `specs.sh claim`.
+After the baseline is approved, start a build session in its own worktree:
+
+```text
+Read AGENTS.md and .specs/_index.md. You are a builder in Build mode.
+Follow .specs/agents/onboarding.md, then .specs/agents/lifecycle.md.
+Pick an unblocked task and claim it before editing source files.
 ```
 
 ### Release prompt
 
+```text
+Read AGENTS.md. You are the verifier in Release mode.
+Follow .specs/operations/release_plan.md and .specs/agents/verification.md.
+Prepare the Gate G4 summary and handoff pack.
 ```
-Read AGENTS.md. You are the verifier in Release mode. Follow .specs/operations/release_plan.md
-and .specs/agents/verification.md, then prepare the Gate G4 summary and handoff pack.
+
+## Project profiles
+
+Choose a profile based on project scope and complexity. The profile determines which specification files and reviews are required.
+
+| Profile | Typical use | Specification depth |
+|---|---|---|
+| **Light** | Small, single-purpose projects | Core specification files |
+| **Standard** | Typical product work | Core files and most applicable optional files |
+| **Deep** | Complex, regulated, or large projects | Full specification set and additional reviews |
+
+See `.specs/foundation/component_catalog.md` for component coverage and `.specs/_index.md` for the required files by profile.
+
+## Working with multiple agents
+
+Each agent session uses its own Git worktree. A task claim is represented by a `claim/TASK-NNN` branch; with a shared remote, Git makes competing claims atomic. Agents write only to their assigned session files and task scope. The integrator—usually a human—reviews and merges completed work.
+
+The optional helper script provides commands for checking specifications, viewing status, finding and claiming work, releasing claims, checking scope, and reading messages:
+
+```bash
+bash .specs/tools/specs.sh check
+bash .specs/tools/specs.sh status
+bash .specs/tools/specs.sh next
+bash .specs/tools/specs.sh claim TASK-001
 ```
 
-## Profiles
+Run `bash .specs/tools/specs.sh --help` for the full command list. The helper is optional; the coordination protocol also documents the manual Git steps.
 
-| Profile | Use for | Gates | Files |
-|---|---|---|---|
-| Light | Small, single-purpose, days | G1, G3, G4 | Core files only (● in `_index.md`) |
-| Standard | Typical product, weeks | G1–G4 | Core + most optional files |
-| Deep | Complex, regulated, months | G1–G4 + extra reviews | Everything |
+## Repository structure
 
-`foundation/component_catalog.md` lists about 120 planning components and where each lives.
-
-## Running several agents without a server
-
-- Every session works in its own git worktree (`agent/{session_id}`).
-- A task is claimed by pushing `claim/TASK-NNN`; git rejects the second pusher, so claims are atomic.
-- A task is done when `.specs/state/completed/TASK-NNN.md` is on `main`.
-- Each session writes only its own files (session file, message stream); the board is derived.
-- An integrator (the human by default) is the only one who merges to `main`.
-
-`bash .specs/tools/specs.sh` is an optional helper (`check`, `status`, `next`, `claim`, `renew`, `release`, `scope`, `messages`). Every command is also described as manual git steps in `.specs/coordination/protocol.md`.
-
-## Limits
-
-- Nothing enforces the rules except the agents' compliance, the helper script, and CI if you add `specs.sh check` and `specs.sh scope` to it.
-- Claims are atomic only against a shared remote; with no remote there is no cross-machine protection.
-- The helper script has been tested on a small sample, not on large task sets.
-- Estimates and budgets are only as good as the calibration data in `state/learning_log.md`.
-- Planning quality still depends on a clear goal and on the human reading the gate summaries.
-
-## Layout
-
-```
-AGENTS.md  CLAUDE.md
+```text
+AGENTS.md                 Universal agent instructions
+CLAUDE.md                 Claude Code entry point
 .specs/
-  _index.md                 map, vocabulary, regeneration rules
-  foundation/ domain/ architecture/ contracts/ implementation/ execution/   (tiers 0–5)
-  coordination/ agents/ state/ operations/ tools/
-  CHANGELOG.md
+  _index.md               Specification map and regeneration rules
+  foundation/             Product brief, assumptions, and project context
+  domain/                 Capabilities, user stories, and business rules
+  architecture/           System, module, data, and security design
+  contracts/              API, database, and interface contracts
+  implementation/         Coding, infrastructure, and testing guidance
+  execution/              Milestones, tasks, and dependency planning
+  agents/                 Planning, build, and verification runbooks
+  coordination/           Claims, sessions, and agent messages
+  state/                  Decisions, change requests, and evidence
+  operations/             Release and handoff plans
+  tools/                  Optional specification helper
 ```
+
+## Important limitations
+
+- The workflow depends on agents and contributors following the repository instructions; the Markdown files do not enforce themselves.
+- Task claims coordinate across machines only when agents share a remote.
+- The helper script has been tested on a small sample, not large task sets.
+- Planning estimates and budgets depend on project inputs and calibration data.
+- A clear goal and human review at the gates remain important to planning quality.
+
+## Further reading
+
+- [Agent entry point](AGENTS.md)
+- [Specification index](.specs/_index.md)
+- [Planning pipeline](.specs/agents/planning_pipeline.md)
+- [Build lifecycle](.specs/agents/lifecycle.md)
+- [Coordination protocol](.specs/coordination/protocol.md)
+- [Release plan](.specs/operations/release_plan.md)

@@ -4,7 +4,8 @@
 # is also documented as manual steps in .specs/coordination/protocol.md.
 #
 # Usage: bash .specs/tools/specs.sh <command> [args]
-#   check                      validate the spec set (the ⚙ items in agents/plan_validation.md)
+#   check [--strict]           validate the spec set (⚙ items in agents/plan_validation.md); --strict makes
+#                              unfinished required coverage rows a failure (use at gates and in CI)
 #   status [--write]           derived status of every task (--write refreshes coordination/task_board.md)
 #   next                       list tasks that are ready to claim
 #   claim TASK-NNN SESSION     atomically claim a task (pushes claim/TASK-NNN)
@@ -248,6 +249,7 @@ warn() { echo "WARN  $*"; WARNS=$((WARNS+1)); }
 
 cmd_check() {
   local id p
+  STRICT=0; [ "${1:-}" = "--strict" ] && STRICT=1
   # 1. file map
   local idx="$SPECS/_index.md" row first cell tok dir
   while IFS= read -r row; do
@@ -316,12 +318,74 @@ cmd_check() {
     grep -qx "$id" <<<"$ids" || fail "evidence file for unknown task $id"
   done
 
+  # coverage tables
+  coverage_check
+
   # placeholders (informational)
   local ph; ph="$(grep -rl 'updated: YYYY-MM-DD' "$SPECS" 2>/dev/null | wc -l | tr -d ' ')"
   echo "info  $ph spec files still carry the template date placeholder"
 
-  echo "check complete: $FAILS failure(s), $WARNS warning(s)"
+  echo "check complete (profile: $(project_profile)$([ "$STRICT" = 1 ] && echo ", strict")): $FAILS failure(s), $WARNS warning(s)"
   [ $FAILS -eq 0 ]
+}
+
+
+# ---------- coverage tables ----------
+project_profile() {
+  [ -n "${SPECS_PROFILE:-}" ] && { echo "$SPECS_PROFILE"; return; }
+  local l; l="$(grep -i -m1 'profile:' "$SPECS/state/current_state.md" 2>/dev/null | sed 's/<!--.*-->//')"
+  case "$l" in *Light*) echo Light;; *Deep*) echo Deep;; *Standard*) echo Standard;; *) echo Standard;; esac
+}
+
+# print the body of the section whose heading slug is $2 in file $1 (fenced code ignored for headings)
+section_body() {
+  awk -v want="$2" '
+    function slug(s){ s=tolower(s); gsub(/[^a-z0-9 -]/,"",s); gsub(/ /,"-",s); return s }
+    /^```/ { if (on) print; fence = !fence; next }
+    !fence && /^#+ / {
+      match($0,/^#+/); lvl=RLENGTH; t=$0; sub(/^#+ +/,"",t)
+      if (on && lvl<=curlvl) exit
+      if (!on && slug(t)==want) { on=1; curlvl=lvl; next }
+    }
+    on { print }
+  ' "$1"
+}
+
+coverage_check() {
+  local prof; prof="$(project_profile)"; local col
+  case "$prof" in Light) col=3;; Standard) col=4;; Deep) col=5;; esac
+  local f row id st where mk why target anchor body
+  local files; files="$(grep -rl '<!-- coverage:start -->' "$SPECS" --include='*.md' 2>/dev/null | grep -v '/guides/')"
+  for f in $files; do
+    local rel="${f#$SPECS/}"
+    while IFS= read -r row; do
+      IFS='|' read -r _ id _ l s d st where _ <<<"$row"
+      id="$(echo "$id" | xargs)"; st="$(echo "$st" | xargs)"; where="$(echo "$where" | sed -E 's/^ +| +$//g')"
+      [ -n "$id" ] || continue
+      case "$col" in 3) mk="$(echo "$l" | xargs)";; 4) mk="$(echo "$s" | xargs)";; 5) mk="$(echo "$d" | xargs)";; esac
+      case "$st" in
+        todo)
+          if [ "$mk" = "●" ]; then
+            if [ "$STRICT" = 1 ]; then fail "$rel $id is required for the $prof profile but still todo"
+            else warn "$rel $id is required for the $prof profile but still todo"; fi
+          fi ;;
+        n/a)
+          [ "${#where}" -ge 10 ] || fail "$rel $id is n/a without a reason (give at least a short sentence)" ;;
+        done)
+          where="$(echo "$where" | tr -d '`')"
+          if [[ "$where" == \#* ]]; then target="$f"; anchor="${where#\#}"
+          else target="$SPECS/${where%%#*}"; anchor="${where#*#}"; fi
+          if [ ! -f "$target" ]; then fail "$rel $id points to missing file ${where%%#*}"; continue; fi
+          body="$(section_body "$target" "$anchor")"
+          if [ -z "$(echo "$body" | grep -v '^[[:space:]]*$' | grep -v '^<!--')" ]; then
+            fail "$rel $id: section '$anchor' is missing or empty"
+          elif echo "$body" | grep -qE '\[e\.g\.|TODO|\[[A-Z][A-Za-z /-]*\]'; then
+            fail "$rel $id: section '$anchor' still contains template placeholders"
+          fi ;;
+        *) fail "$rel $id has unknown status '$st' (use todo, done or n/a)" ;;
+      esac
+    done < <(awk '/<!-- coverage:start -->/{on=1;next} /<!-- coverage:end -->/{on=0} on && /^\| *[A-Z]+-[0-9]+/' "$f")
+  done
 }
 
 reaches() { # true if $1 (transitively) depends on $2

@@ -74,6 +74,8 @@ Fill: `domain/user_stories.md` (stories with Given/When/Then acceptance criteria
 
 ## P4 — Architecture & contracts → **Gate G2 (architecture)**
 
+> Read `guides/architecture.md` and write `architecture/system_design.md` against its Coverage table. Run `specs.sh check --strict` before presenting G2: every component required for the profile must be `done` or `n/a` with a reason.
+
 Choose the simplest architecture that satisfies the requirements; justify every added complexity with a requirement.
 
 1. Draft two or three candidate architectures (Light: one). Score against NFRs, owner skills, cost, reversibility. Record the choice as an ADR in `state/decisions_log.md` (include `Reversibility`).

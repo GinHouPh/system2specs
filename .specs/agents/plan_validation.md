@@ -34,6 +34,7 @@ updated: YYYY-MM-DD
 | ⚙ Story coverage | Every user story ID appears in some task's `Governs` |
 | ⚙ Sizing | No task of complexity `XL` (decompose it) |
 | ⚙ Evidence | Every `state/completed/TASK-NNN.md` matches an existing task |
+| ⚙ Coverage tables | In every spec file with a `coverage:start` table: required rows for the profile are not `todo` (`--strict`), `n/a` rows have a reason, `done` rows point to a non-empty section with no template placeholders |
 | Requirement coverage | Every Must story has Given/When/Then criteria and at least one negative case |
 | NFR measurability | Every NFR has a number and a measurement method |
 | Contract coverage | Every entity, endpoint and screen has a matching contract entry |

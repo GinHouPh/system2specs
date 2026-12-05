@@ -10,6 +10,11 @@
 - `tools/specs.sh`: optional helper (`check status next claim renew release scope messages`).
 - Extended sections in existing files: options/cross-cutting/integrations/AI in `system_design`; threat model, secrets, privacy in `security_model`; lifecycle and classification in `data_model`; integrations and CLI contract in `api_contracts`; test data and non-functional tests in `testing_strategy`; observability, backup, release in `infrastructure`.
 
+### Pilot: guides and coverage tables
+- `guides/architecture.md`: authoring guide for 26 architecture components (what to write, what good looks like, mistakes, profile markers, critic checklist). Read only in Plan mode.
+- `architecture/system_design.md` restructured around a Coverage table with a section for every component.
+- `specs.sh check` verifies coverage tables (`--strict` at gates and in CI); profile read from `state/current_state.md` or `SPECS_PROFILE`.
+
 ### Changed
 - **Claims are atomic**: `claim/TASK-NNN` branch instead of editing a shared file.
 - **Task state is derived** from git (claim branch, `state/completed/TASK-NNN.md`); `tasks.md` holds definitions only; `task_board.md` is a generated snapshot.

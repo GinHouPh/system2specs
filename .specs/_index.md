@@ -95,6 +95,14 @@ Legend for Profile columns: ● required · ○ if applicable · – not needed.
 | `execution/sprint_plan.md` | ○ | ○ | ● | Time-boxed allocation | Sprint start |
 | `execution/spikes.md` | ○ | ● | ● | Experiments on unknowns | Planning; risky areas |
 
+### Authoring guides (Plan mode only; Build sessions never read these)
+
+| File | Guides | Read when |
+|---|---|---|
+| `guides/architecture.md` | The 26 architecture components, depth rules, critic checklist | Writing `architecture/system_design.md` (P4) |
+
+Spec files that have a guide carry a **Coverage** table at the top (`authoring-guide:` in the front matter). More guides are added area by area.
+
 ### Coordination, agents, state, operations
 
 | File | Contains | Read when |

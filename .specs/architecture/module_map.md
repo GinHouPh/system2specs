@@ -38,7 +38,7 @@ Paths that no ordinary task may edit. Changes go through a change request and a 
 3. Cross-module data access goes through the owning module.
 4. Circular dependencies between modules are forbidden.
 
-## Architecture fitness checks (automated where possible)
+## Architecture fitness functions
 
 | Rule | Check | Where it runs |
 |---|---|---|
